@@ -1,0 +1,593 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>AMP Recipe App</title>
+
+<!-- THEME-AWARE STYLES -->
+<style>
+  /* ------------------------------
+     Theme variables (light by default)
+     ------------------------------ */
+  :root{
+    --bg: #f7f9fb;
+    --panel: #ffffff;
+    --text: #222;
+    --muted: #666;
+    --accent: #ff7b00; /* primary accent (orange) */
+    --accent-2: #ffae00;
+    --card-shadow: 0 2px 8px rgba(0,0,0,0.08);
+    --glass: rgba(255,255,255,0.6);
+    --radius: 12px;
+  }
+
+  /* Dark theme overrides */
+  .dark-theme {
+    --bg: #0f1724;
+    --panel: #0b1220;
+    --text: #e6eef8;
+    --muted: #9fb3d1;
+    --accent: #ffb86b;
+    --accent-2: #ffde9e;
+    --card-shadow: 0 6px 22px rgba(0,0,0,0.6);
+    --glass: rgba(255,255,255,0.03);
+  }
+
+  /* Basic layout */
+  *{box-sizing:border-box}
+  body {
+    font-family: "Inter", Arial, sans-serif;
+    background: linear-gradient(180deg, var(--bg), #f0f4f8);
+    color: var(--text);
+    margin: 0;
+    -webkit-font-smoothing:antialiased;
+    -moz-osx-font-smoothing:grayscale;
+    transition: background 300ms ease, color 300ms ease;
+    min-height:100vh;
+  }
+
+  /* Header with toggle on the right */
+  header {
+    display:flex;
+    align-items:center;
+    justify-content:space-between;
+    gap:12px;
+    padding: 18px 18px;
+    background: linear-gradient(90deg, var(--accent), var(--accent-2));
+    color: white;
+    box-shadow: 0 2px 8px rgba(0,0,0,0.12);
+    border-bottom-left-radius: 14px;
+    border-bottom-right-radius: 14px;
+  }
+  header h1 { margin:0; font-size:20px; font-weight:700; letter-spacing:0.2px; }
+
+  /* theme toggle button */
+  #themeToggle {
+    background: rgba(255,255,255,0.12);
+    border: 1px solid rgba(255,255,255,0.12);
+    color: white;
+    padding: 8px 10px;
+    border-radius: 10px;
+    cursor: pointer;
+    font-size:16px;
+    line-height:1;
+    transition: transform 150ms ease, background 150ms ease;
+  }
+  #themeToggle:hover { transform: scale(1.06); background: rgba(255,255,255,0.16); }
+
+  /* Login page */
+  .login-page {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    height: 78vh;
+    text-align: center;
+    padding: 20px;
+    gap:12px;
+    background: linear-gradient(180deg, rgba(255,255,255,0.02), rgba(0,0,0,0.01));
+  }
+  input[type="text"], input[type="password"] {
+    width: min(560px, 85%);
+    padding: 12px 14px;
+    border-radius: 999px;
+    border: 1px solid rgba(0,0,0,0.08);
+    background: var(--panel);
+    color: var(--text);
+    outline: none;
+    box-shadow: var(--card-shadow);
+  }
+  input[type="text"]:focus, input[type="password"]:focus{
+    box-shadow: 0 6px 20px rgba(0,0,0,0.08);
+    border-color: rgba(0,0,0,0.12);
+  }
+  button {
+    padding: 10px 18px;
+    border-radius: 999px;
+    border: 0;
+    background: linear-gradient(90deg,var(--accent),var(--accent-2));
+    color: white;
+    cursor: pointer;
+    box-shadow: 0 6px 18px rgba(0,0,0,0.12);
+  }
+  button:hover { transform: translateY(-2px); }
+
+  /* Pages and cards */
+  .hidden { display: none; }
+  .recipe-list, .recipe-detail, .search-page, .favorites-page, .profile-page {
+    max-width: 980px;
+    margin: 20px auto;
+    padding: 0 18px 90px; /* bottom padding for footer */
+  }
+
+  .categories { text-align:center; margin:18px 0; }
+  .categories button {
+    padding: 8px 14px;
+    margin: 5px;
+    border-radius: 999px;
+    border: none;
+    background: var(--panel);
+    color: var(--text);
+    box-shadow: var(--card-shadow);
+    cursor:pointer;
+    transition: transform 0.15s ease, box-shadow 0.15s ease;
+  }
+  .categories button:hover { transform: translateY(-3px); box-shadow: 0 9px 30px rgba(0,0,0,0.06); }
+  .categories button.active { background: linear-gradient(90deg,var(--accent),var(--accent-2)); color: white; box-shadow:none; }
+
+  .recipe-card {
+    background: var(--panel);
+    border-radius: var(--radius);
+    padding: 12px;
+    display:flex;
+    gap:12px;
+    align-items:center;
+    margin-bottom:14px;
+    box-shadow: var(--card-shadow);
+    transition: transform 0.18s ease, box-shadow 0.18s ease;
+  }
+  .recipe-card:hover { transform: translateY(-6px); box-shadow: 0 12px 36px rgba(0,0,0,0.12); }
+  .recipe-card img { width:88px; height:68px; object-fit:cover; border-radius:10px; flex-shrink:0; }
+  .recipe-info h4{ margin:0 0 6px; font-size:16px; }
+  .recipe-info p { margin:0; color:var(--muted); font-size:13px; }
+
+  .btn-view { background: linear-gradient(90deg,var(--accent),var(--accent-2)); color:white; border:0; padding:8px 12px; border-radius:8px; cursor:pointer; }
+
+  /* Detail view */
+  .recipe-detail img { width:100%; max-height:420px; object-fit:cover; border-radius:12px; box-shadow: var(--card-shadow); }
+  .recipe-detail h2 { margin-top:12px; }
+  .recipe-detail p.info { color:var(--muted); margin-bottom:12px; }
+  .recipe-detail ul, .recipe-detail ol { margin-left:20px; color:var(--text); }
+  .btn-back { margin:12px 0; }
+
+  /* Footer nav */
+  footer {
+    position: fixed;
+    bottom: 12px; left: 50%;
+    transform: translateX(-50%);
+    width: calc(100% - 40px);
+    max-width: 980px;
+    padding: 10px;
+    background: linear-gradient(180deg, rgba(255,255,255,0.8), rgba(255,255,255,0.95));
+    border-radius: 14px;
+    display:flex;
+    justify-content:space-around;
+    gap:10px;
+    box-shadow: 0 10px 30px rgba(2,6,23,0.08);
+    backdrop-filter: blur(6px);
+  }
+  .footer-btn { font-size:22px; cursor:pointer; color:var(--muted); padding:8px; border-radius:10px; }
+  .footer-btn.active { color: var(--accent); transform: scale(1.08); }
+
+  /* small screens */
+  @media (max-width:600px){
+    header { padding:14px; }
+    .recipe-card img { width:72px; height:60px; }
+    .recipe-detail img { max-height:260px; }
+    footer { left: 12px; transform:none; width: calc(100% - 24px); max-width: none; border-radius: 12px; }
+  }
+</style>
+
+</head>
+<body>
+
+<header>
+  <h1>AMP Recipe App</h1>
+  <!-- Theme toggle: placed at end of header -->
+  <button id="themeToggle" title="Toggle theme">🌙</button>
+</header>
+
+<!-- LOGIN PAGE -->
+<div id="loginPage" class="login-page">
+  <h2>Login</h2>
+  <input id="usernameInput" type="text" placeholder="Enter your username" />
+  <button id="loginBtn">Login</button>
+</div>
+
+<!-- Home Page -->
+<div id="homePage" class="recipe-list hidden">
+  <div class="categories" id="categoryButtons">
+    <button class="active" data-cat="All">All</button>
+    <button data-cat="Italian">Italian</button>
+    <button data-cat="Mexican">Mexican</button>
+    <button data-cat="Asian">Asian</button>
+    <button data-cat="Vegan">Vegan</button>
+    <button data-cat="Quick Meals">Quick Meals</button>
+  </div>
+
+  <div id="homeRecipeList">
+    <!-- recipe cards here -->
+  </div>
+
+  <div id="homeRecipeDetail" class="recipe-detail hidden">
+    <button class="btn-back" id="homeBackBtn">← Back to Recipes</button>
+    <h2 id="homeDetailTitle"></h2>
+    <img id="homeDetailImg" src="" alt="Recipe Image" />
+    <p class="info" id="homeDetailInfo"></p>
+
+    <h3>Ingredients</h3>
+    <ul id="homeDetailIngredients"></ul>
+
+    <h3>Steps</h3>
+    <ol id="homeDetailSteps"></ol>
+  </div>
+</div>
+
+<!-- Search Page -->
+<div id="searchPage" class="search-page hidden" style="text-align:center; padding:20px;">
+  <input id="searchInput" type="text" placeholder="Search recipes by name..." />
+  <div id="searchResult" style="margin-top:20px;">
+    <p>Search for recipes by name above.</p>
+  </div>
+</div>
+
+<!-- Favorites Page -->
+<div id="favoritesPage" class="favorites-page hidden" style="text-align:center; padding:40px; color:#666;">
+  <h2>Your Favorites</h2>
+  <p>No favorite recipes added yet.</p>
+</div>
+
+<!-- Profile Page -->
+<div id="profilePage" class="profile-page hidden" style="text-align:center; padding:40px; color:#666;">
+  <h2>User Profile</h2>
+  <p id="profileText">This is your profile page.</p>
+  <div style="margin-top:20px;">
+    <button id="logoutBtn" style="border-radius:10px;padding:8px 14px;background:#e74c3c;border:none;color:white;cursor:pointer">Logout</button>
+  </div>
+</div>
+
+<footer class="hidden">
+  <div id="navHome" class="footer-btn active" title="Home">🏠</div>
+  <div id="navSearch" class="footer-btn" title="Search">🔍</div>
+  <div id="navFavorites" class="footer-btn" title="Favorites">❤</div>
+  <div id="navProfile" class="footer-btn" title="Profile">👤</div>
+</footer>
+
+<!-- -------------------------
+     App scripts (unchanged behavior, only theme + toggle added)
+     ------------------------- -->
+<script>
+  /* -------------------------
+     Theme handling
+     - priority: localStorage (user) > prefers-color-scheme > time-of-day fallback
+     ------------------------- */
+  (function themeInit(){
+    const root = document.documentElement;
+    const toggle = document.getElementById('themeToggle');
+    const saved = localStorage.getItem('rp_theme'); // "dark" / "light" or null
+
+    function applyTheme(name){
+      if(name === 'dark') {
+        document.documentElement.classList.add('dark-theme');
+        toggle.textContent = '☀';
+        toggle.title = 'Switch to light mode';
+      } else {
+        document.documentElement.classList.remove('dark-theme');
+        toggle.textContent = '🌙';
+        toggle.title = 'Switch to dark mode';
+      }
+    }
+
+    // default decision:
+    if(saved === 'dark' || saved === 'light') {
+      applyTheme(saved);
+    } else {
+      // use prefers-color-scheme if available
+      const prefersDark = window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches;
+      if(prefersDark) {
+        applyTheme('dark');
+      } else {
+        // fallback: use local time (dark after 7pm before 6am)
+        const hr = new Date().getHours();
+        if(hr >= 19 || hr < 6) applyTheme('dark');
+        else applyTheme('light');
+      }
+    }
+
+    // toggle handler
+    toggle.addEventListener('click', () => {
+      const isDark = document.documentElement.classList.toggle('dark-theme');
+      applyTheme(isDark ? 'dark' : 'light');
+      localStorage.setItem('rp_theme', isDark ? 'dark' : 'light');
+    });
+
+    // if user changes system theme, reflect unless user set a preference
+    if(window.matchMedia){
+      window.matchMedia('(prefers-color-scheme: dark)').addEventListener('change', e=>{
+        if(!localStorage.getItem('rp_theme')) {
+          applyTheme(e.matches ? 'dark' : 'light');
+        }
+      });
+    }
+  })();
+
+  /* -------------------------
+     Original app logic (kept intact)
+     ------------------------- */
+  const recipes = [
+    {
+      id:1,
+      name:'Classic Spaghetti Carbonara',
+      cat:'Italian',
+      time:'30 min',
+      level:'Medium',
+      img:'https://www.themealdb.com/images/media/meals/llcbn01574260722.jpg',
+      ingredients:['Spaghetti','Eggs','Cheese','Pancetta','Black pepper'],
+      steps:['Boil pasta','Cook pancetta','Mix eggs and cheese','Combine and serve'],
+      nutrition: { calories: '400 kcal', protein: '20 g', carbs: '50 g', fat: '15 g' }
+    },
+    {
+      id:2,
+      name:'Chicken Tikka Masala',
+      cat:'Asian',
+      time:'45 min',
+      level:'Medium',
+      img:'https://www.themealdb.com/images/media/meals/uwxusv1487344500.jpg',
+      ingredients:['Chicken','Yogurt','Spices','Tomato puree','Cream'],
+      steps:['Marinate chicken','Grill chicken','Make masala sauce','Combine and simmer'],
+      nutrition: { calories: '500 kcal', protein: '30 g', carbs: '25 g', fat: '20 g' }
+    },
+    {
+      id:3,
+      name:'Beef Tacos',
+      cat:'Mexican',
+      time:'25 min',
+      level:'Easy',
+      img:'https://www.themealdb.com/images/media/meals/qtuwxu1468233098.jpg',
+      ingredients:['Tortillas','Beef','Seasoning','Lettuce','Cheese'],
+      steps:['Cook beef','Warm tortillas','Fill with toppings','Serve with salsa'],
+      nutrition: { calories: '450 kcal', protein: '25 g', carbs: '40 g', fat: '18 g' }
+    },
+    {
+      id:4,
+      name:'Greek Salad Bowl',
+      cat:'Vegan',
+      time:'15 min',
+      level:'Easy',
+      img:'https://www.themealdb.com/images/media/meals/wvpsxx1468256321.jpg',
+      ingredients:['Tomatoes','Cucumbers','Olives','Feta Cheese','Onions'],
+      steps:['Chop vegetables','Mix ingredients','Add dressing','Serve chilled'],
+      nutrition: { calories: '220 kcal', protein: '6 g', carbs: '15 g', fat: '12 g' }
+    }
+  ];
+
+  // DOM refs
+  const pages = {
+    login: document.getElementById('loginPage'),
+    home: document.getElementById('homePage'),
+    search: document.getElementById('searchPage'),
+    favorites: document.getElementById('favoritesPage'),
+    profile: document.getElementById('profilePage')
+  };
+  const footer = document.querySelector('footer');
+  const navButtons = {
+    home: document.getElementById('navHome'),
+    search: document.getElementById('navSearch'),
+    favorites: document.getElementById('navFavorites'),
+    profile: document.getElementById('navProfile')
+  };
+
+  const categoryButtons = document.getElementById('categoryButtons').querySelectorAll('button');
+  const homeRecipeList = document.getElementById('homeRecipeList');
+  const homeRecipeDetail = document.getElementById('homeRecipeDetail');
+  const homeBackBtn = document.getElementById('homeBackBtn');
+  const homeDetailTitle = document.getElementById('homeDetailTitle');
+  const homeDetailImg = document.getElementById('homeDetailImg');
+  const homeDetailInfo = document.getElementById('homeDetailInfo');
+  const homeDetailIngredients = document.getElementById('homeDetailIngredients');
+  const homeDetailSteps = document.getElementById('homeDetailSteps');
+  const searchInput = document.getElementById('searchInput');
+  const searchResult = document.getElementById('searchResult');
+  const profileText = document.getElementById('profileText');
+  const logoutBtn = document.getElementById('logoutBtn');
+
+  let currentCategory = 'All';
+
+  // Render home list
+  function renderHomeList() {
+    let filter = currentCategory;
+    let filtered = recipes.filter(r => filter === 'All' || r.cat === filter);
+
+    if(filtered.length === 0) {
+      homeRecipeList.innerHTML = '<p style="text-align:center; color:var(--muted);">No recipes found.</p>';
+      return;
+    }
+
+    homeRecipeList.innerHTML = '';
+    filtered.forEach(r => {
+      const card = document.createElement('div');
+      card.className = 'recipe-card';
+      card.innerHTML = `
+        <img src="${r.img}" alt="${r.name}">
+        <div class="recipe-info">
+          <h4>${r.name}</h4>
+          <p>⏱ ${r.time} &nbsp; • &nbsp; ${r.level}</p>
+        </div>
+        <button class="btn-view" data-id="${r.id}">View</button>
+      `;
+      homeRecipeList.appendChild(card);
+    });
+
+    // Add click events for view buttons
+    document.querySelectorAll('#homeRecipeList .btn-view').forEach(btn => {
+      btn.onclick = e => {
+        const id = Number(e.target.getAttribute('data-id'));
+        showHomeRecipeDetail(id);
+      };
+    });
+  }
+
+  // Show recipe detail
+  function showHomeRecipeDetail(id) {
+    const recipe = recipes.find(r => r.id === id);
+    if(!recipe) return;
+
+    homeDetailTitle.textContent = recipe.name;
+    homeDetailImg.src = recipe.img;
+    homeDetailImg.alt = recipe.name;
+    homeDetailInfo.textContent = ⏱ ${recipe.time} • ${recipe.level};
+    homeDetailIngredients.innerHTML = recipe.ingredients.map(i => <li>${i}</li>).join('');
+    homeDetailSteps.innerHTML = recipe.steps.map(s => <li>${s}</li>).join('');
+
+    homeRecipeList.classList.add('hidden');
+    categoryButtons.forEach(b => b.disabled = true);
+    homeRecipeDetail.classList.remove('hidden');
+  }
+
+  homeBackBtn.onclick = () => {
+    showHomeRecipeList();
+  };
+
+  function showHomeRecipeList() {
+    homeRecipeDetail.classList.add('hidden');
+    homeRecipeList.classList.remove('hidden');
+    categoryButtons.forEach(b => b.disabled = false);
+  }
+
+  // Category click
+  categoryButtons.forEach(btn => {
+    btn.onclick = () => {
+      categoryButtons.forEach(b => b.classList.remove('active'));
+      btn.classList.add('active');
+      currentCategory = btn.getAttribute('data-cat');
+      renderHomeList();
+    };
+  });
+
+  // SEARCH
+  function renderSearchResult(recipe) {
+    if(!recipe) {
+      searchResult.innerHTML = '<p style="color:var(--muted);">No recipe found. Try different name.</p>';
+      return;
+    }
+    searchResult.innerHTML = `
+      <div class="search-detail" style="max-width:600px; margin:0 auto; text-align:left;">
+        <h3>${recipe.name}</h3>
+        <img src="${recipe.img}" alt="${recipe.name}" />
+        <p class="info">⏱ ${recipe.time} • ${recipe.level}</p>
+        <h4>Ingredients</h4>
+        <ul>${recipe.ingredients.map(i => <li>${i}</li>).join('')}</ul>
+        <h4>Steps</h4>
+        <ol>${recipe.steps.map(s => <li>${s}</li>).join('')}</ol>
+        <h4>Nutrition</h4>
+        <ul>
+          <li>Calories: ${recipe.nutrition.calories}</li>
+          <li>Protein: ${recipe.nutrition.protein}</li>
+          <li>Carbs: ${recipe.nutrition.carbs}</li>
+          <li>Fat: ${recipe.nutrition.fat}</li>
+        </ul>
+      </div>
+    `;
+  }
+
+  searchInput && searchInput.addEventListener('input', () => {
+    const query = searchInput.value.trim().toLowerCase();
+    if(!query) {
+      searchResult.innerHTML = '<p>Search for recipes by name above.</p>';
+      return;
+    }
+    const match = recipes.find(r => r.name.toLowerCase().includes(query));
+    renderSearchResult(match);
+  });
+
+  // NAVIGATION
+  function showPage(pageName) {
+    // Hide all pages
+    Object.values(pages).forEach(p => p.classList.add('hidden'));
+    // Remove active class from all nav
+    Object.values(navButtons).forEach(b => b.classList.remove('active'));
+    // Show selected page and mark nav active
+    pages[pageName].classList.remove('hidden');
+    navButtons[pageName].classList.add('active');
+
+    // if home -> ensure list shown and rendered
+    if(pageName === 'home') {
+      renderHomeList();
+      showHomeRecipeList();
+    }
+    // if search -> reset search input
+    if(pageName === 'search') {
+      if (searchInput) searchInput.value = '';
+      if (searchResult) searchResult.innerHTML = '<p>Search for recipes by name above.</p>';
+    }
+  }
+
+  // footer nav click handlers
+  navButtons.home.onclick = () => showPage('home');
+  navButtons.search.onclick = () => showPage('search');
+  navButtons.favorites.onclick = () => showPage('favorites');
+  navButtons.profile.onclick = () => showPage('profile');
+
+  // LOGIN / LOGOUT
+  const loginBtn = document.getElementById('loginBtn');
+  const usernameInput = document.getElementById('usernameInput');
+
+  loginBtn.onclick = () => {
+    const username = usernameInput.value.trim();
+    if (!username) {
+      alert('Please enter a username.');
+      return;
+    }
+    localStorage.setItem('rp_username', username);
+    profileText.innerHTML = <strong>Welcome, ${username}!</strong><br>This is your profile page.;
+    // show app pages
+    pages.login.classList.add('hidden');
+    pages.home.classList.remove('hidden');
+    footer.classList.remove('hidden');
+    // render recipes now
+    renderHomeList();
+  };
+
+  logoutBtn.onclick = () => {
+    localStorage.removeItem('rp_username');
+    // hide app show login
+    pages.login.classList.remove('hidden');
+    pages.home.classList.add('hidden');
+    pages.search.classList.add('hidden');
+    pages.favorites.classList.add('hidden');
+    pages.profile.classList.add('hidden');
+    footer.classList.add('hidden');
+    usernameInput.value = '';
+  };
+
+  // On load: check stored username
+  window.addEventListener('DOMContentLoaded', () => {
+    const stored = localStorage.getItem('rp_username');
+    if (stored) {
+      profileText.innerHTML = <strong>Welcome, ${stored}!</strong><br>This is your profile page.;
+      pages.login.classList.add('hidden');
+      pages.home.classList.remove('hidden');
+      footer.classList.remove('hidden');
+      renderHomeList();
+    } else {
+      // ensure login shown, app hidden
+      pages.login.classList.remove('hidden');
+      pages.home.classList.add('hidden');
+      footer.classList.add('hidden');
+    }
+  });
+</script>
+
+</body>
+</html>
